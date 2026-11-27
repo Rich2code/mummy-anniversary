@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>For Aiga — 14 Years</title>
+  <meta name="description" content="A little anniversary surprise for Aiga." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;0,6..96,700;1,6..96,400;1,6..96,600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v7" />
+</head>
+<body>
+  <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+
+  <!-- GATE -->
+  <section id="gate" class="gate" aria-label="Enter the secret code">
+    <div class="gate__atmosphere" aria-hidden="true"></div>
+    <div class="gate__petals" id="gate-petals" aria-hidden="true"></div>
+    <div class="gate__content">
+      <p class="eyebrow gate-anim" style="--d:0s">14 years · 28 November</p>
+      <h1 class="gate__brand gate-anim" style="--d:0.12s">Aiga</h1>
+
+      <form id="gate-form" class="gate__form gate-anim" style="--d:0.28s" autocomplete="off">
+        <p class="gate__code-label" id="code-label">Enter the 6-letter code</p>
+        <div class="code-boxes" role="group" aria-labelledby="code-label">
+          <input class="code-box" type="text" inputmode="text" maxlength="1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-label="Letter 1" />
+          <input class="code-box" type="text" inputmode="text" maxlength="1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-label="Letter 2" />
+          <input class="code-box" type="text" inputmode="text" maxlength="1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-label="Letter 3" />
+          <input class="code-box" type="text" inputmode="text" maxlength="1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-label="Letter 4" />
+          <input class="code-box" type="text" inputmode="text" maxlength="1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-label="Letter 5" />
+          <input class="code-box" type="text" inputmode="text" maxlength="1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-label="Letter 6" />
+        </div>
+        <button type="submit" class="btn btn--primary">Open</button>
+        <p id="gate-error" class="gate__error" hidden>Not quite — try again.</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- PRANK: fake wrong -->
+  <section id="prank-wrong" class="interstitial" hidden aria-live="polite">
+    <div class="gate__atmosphere" aria-hidden="true"></div>
+    <div class="interstitial__content">
+      <p class="eyebrow">Hold on…</p>
+      <h2 class="interstitial__title">Ohh no — that’s incorrect</h2>
+      <p class="interstitial__lead">Did you do the word search correctly?</p>
+    </div>
+  </section>
+
+  <!-- PRANK: just joking -->
+  <section id="prank-joke" class="interstitial" hidden aria-live="polite">
+    <div class="gate__atmosphere" aria-hidden="true"></div>
+    <div class="interstitial__content">
+      <p class="eyebrow">Gotcha</p>
+      <h2 class="interstitial__title">Just joking</h2>
+      <p class="interstitial__lead">You know we love jokes… are you ready for your surprise?</p>
+      <button type="button" class="btn btn--primary btn--pulse" id="ready-btn">I’m ready</button>
+    </div>
+  </section>
+
+  <div id="unlock-flash" class="unlock-flash" hidden aria-hidden="true"></div>
+
+  <main id="main" class="main" hidden>
+    <section id="wheel-section" class="wheel-section wheel-section--instant" aria-label="Prize carousel">
+      <div class="wheel-section__atmosphere" aria-hidden="true"></div>
+      <div class="hero__petals" id="hero-petals" aria-hidden="true"></div>
+
+      <div class="wheel-intro">
+        <p class="eyebrow wheel-copy" style="--d:0.05s">Happy anniversary, Aiga</p>
+        <h1 class="wheel-intro__title wheel-copy" style="--d:0.18s">
+          <span class="hero__letter" style="--i:0">S</span><span class="hero__letter" style="--i:1">p</span><span class="hero__letter" style="--i:2">i</span><span class="hero__letter" style="--i:3">n</span>
+          <span class="wheel-intro__gap">for your gift</span>
+        </h1>
+        <p class="wheel-intro__lead wheel-copy" style="--d:0.4s">
+          I’ve been with you for 14 years and I feel like it’s only right to let fate choose your gift.
+          Spin it, love.
+        </p>
+        <p class="wheel-intro__sign wheel-copy" style="--d:0.55s">— Mangal</p>
+      </div>
+
+      <div class="reel" id="reel">
+        <div class="reel__window" id="reel-window">
+          <div class="reel__fade reel__fade--left" aria-hidden="true"></div>
+          <div class="reel__fade reel__fade--right" aria-hidden="true"></div>
+          <div class="reel__marker" id="reel-marker" aria-hidden="true"></div>
+          <div class="reel__track" id="reel-track"></div>
+        </div>
+        <p id="spin-status" class="spin-status" aria-live="polite"></p>
+        <button type="button" class="btn btn--primary btn--pulse" id="spin-btn">Spin</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mystery tease -->
+  <div id="mystery-tease" class="suspense" hidden aria-hidden="true">
+    <p class="suspense__text suspense__text--soft">Oooo mystery…</p>
+  </div>
+
+  <!-- Scratch + final reveal -->
+  <div id="reveal" class="reveal" hidden aria-live="polite" role="dialog" aria-modal="true" aria-labelledby="reveal-prize">
+    <canvas id="confetti" class="reveal__confetti" aria-hidden="true"></canvas>
+    <div class="reveal__rays" aria-hidden="true"></div>
+    <div class="reveal__panel">
+      <p class="reveal__eyebrow" id="scratch-hint">Scratch to reveal</p>
+
+      <div class="scratch" id="scratch">
+        <img id="win-photo" class="scratch__img" src="assets/user-iphone.jpg?v3" alt="Your gift" draggable="false" />
+        <canvas id="scratch-canvas" class="scratch__foil" aria-label="Scratch card"></canvas>
+      </div>
+
+      <div id="reveal-text" class="reveal-text" hidden>
+        <h2 id="reveal-prize" class="reveal__prize">iPhone 18 Pro</h2>
+        <p class="reveal__message">
+          Fourteen years with you — as Aiga, as a Mummy.
+          This one’s been waiting for you.
+        </p>
+        <p class="reveal__sign">— Mangal xxx</p>
+        <div class="reveal__find">
+          <p class="reveal__find-label">Where to find it</p>
+          <p class="reveal__find-body">
+            Check the <strong>shoe rack drawer</strong>.
+            It’s tucked in there for you — go look when you’re ready.
+          </p>
+        </div>
+        <p class="reveal__forever">This screen stays right here. Go get your gift.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v3"></script>
+</body>
+</html>
