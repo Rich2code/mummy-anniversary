@@ -6,7 +6,7 @@
   // Baklava sits right before Mystery for the near-miss
   const PRIZES = [
     { label: "Nothing", color: "#e04545", text: "#ffffff", img: `assets/user-nothing.jpg?${IMG_V}` },
-    { label: "Movie", color: "#4f63d8", text: "#ffffff", img: `assets/user-movie.jpg?${IMG_V}` },
+    { label: "Movie", color: "#141414", text: "#ffffff", img: `assets/user-movie.jpg?${IMG_V}` },
     { label: "Dinner out", color: "#e8913a", text: "#ffffff", img: `assets/user-dinner.jpg?${IMG_V}` },
     { label: "Baklava", color: "#c47a4a", text: "#ffffff", img: `assets/user-baklava.jpg?${IMG_V}` },
     { label: "Mystery", color: "#c9a046", text: "#2a1520", win: true },
@@ -37,9 +37,22 @@
   const mysteryTease = document.getElementById("mystery-tease");
   const reveal = document.getElementById("reveal");
   const revealText = document.getElementById("reveal-text");
+  const revealWin = document.getElementById("reveal-win");
+  const giftStory = document.getElementById("gift-story");
+  const storyStartBtn = document.getElementById("story-start-btn");
+  const storyNextBtn = document.getElementById("story-next-btn");
+  const storyBackBtn = document.getElementById("story-back-btn");
+  const storyCount = document.getElementById("story-count");
+  const storyBeats = Array.from(document.querySelectorAll(".story-beat"));
   const scratchHint = document.getElementById("scratch-hint");
   const scratchEl = document.getElementById("scratch");
   const scratchCanvas = document.getElementById("scratch-canvas");
+  const kissPrizeText = document.getElementById("kiss-prize-text");
+  const kissAfter = document.getElementById("kiss-after");
+  const kissCute = document.getElementById("kiss-cute");
+  const kissedBtn = document.getElementById("kissed-btn");
+  const kissJoke = document.getElementById("kiss-joke");
+  const kissJokeBtn = document.getElementById("kiss-joke-btn");
   const confettiCanvas = document.getElementById("confetti");
   const fxLayer = document.getElementById("fx-layer");
   const winPhoto = document.getElementById("win-photo");
@@ -50,6 +63,8 @@
   let audioCtx = null;
   let lastTickIndex = -1;
   let scratchDone = false;
+  let scratchPhase = "kiss"; // "kiss" | "real"
+  let storyIndex = 0;
   const cards = [];
 
   if (winPhoto) {
@@ -631,32 +646,128 @@
     }
   });
 
-  /* —— Mystery tease → scratch reveal —— */
+  /* —— Mystery tease → kiss scratch → joke → real scratch —— */
   function showMysteryTease() {
     setStatus("");
     mysteryTease.hidden = false;
     playMysteryTease();
     window.setTimeout(() => {
       mysteryTease.hidden = true;
-      openScratchReveal();
+      openScratchReveal("kiss");
     }, 2400);
   }
 
-  function openScratchReveal() {
+  function enableRevealScroll() {
+    document.body.classList.remove("is-locked");
+    reveal.classList.add("is-scrollable");
+    reveal.classList.remove("is-kiss-claim");
+  }
+
+  function lockRevealScroll() {
     document.body.classList.add("is-locked");
+    reveal.classList.remove("is-scrollable");
+    reveal.classList.remove("is-kiss-claim");
+    reveal.scrollTop = 0;
+  }
+
+  function showCenteredKissClaim() {
+    document.body.classList.add("is-locked");
+    reveal.classList.remove("is-scrollable");
+    reveal.classList.add("is-kiss-claim");
+    reveal.scrollTop = 0;
+  }
+
+  function prepareScratchUnderlay(phase) {
+    scratchPhase = phase;
+    scratchEl.classList.toggle("scratch--kiss", phase === "kiss");
+    scratchEl.classList.toggle("scratch--real", phase === "real");
+    if (kissPrizeText) kissPrizeText.hidden = phase !== "kiss";
+    if (winPhoto) winPhoto.hidden = phase !== "real";
+  }
+
+  function resetGiftStory() {
+    storyIndex = 0;
+    if (revealWin) revealWin.classList.remove("is-done");
+    if (giftStory) giftStory.hidden = true;
+    if (storyNextBtn) {
+      storyNextBtn.classList.remove("is-hidden");
+      storyNextBtn.disabled = false;
+    }
+    if (storyBackBtn) {
+      storyBackBtn.disabled = true;
+      storyBackBtn.classList.remove("is-hidden");
+    }
+    storyBeats.forEach((beat, i) => {
+      beat.hidden = i !== 0;
+      beat.classList.toggle("is-on", i === 0);
+    });
+    if (storyCount) storyCount.textContent = `1 / ${storyBeats.length}`;
+  }
+
+  function showStoryBeat(index) {
+    storyIndex = Math.max(0, Math.min(index, storyBeats.length - 1));
+    storyBeats.forEach((beat, i) => {
+      const on = i === storyIndex;
+      beat.hidden = !on;
+      beat.classList.toggle("is-on", on);
+      if (on) {
+        beat.style.animation = "none";
+        void beat.offsetWidth;
+        beat.style.animation = "";
+      }
+    });
+    if (storyCount) storyCount.textContent = `${storyIndex + 1} / ${storyBeats.length}`;
+
+    const first = storyIndex <= 0;
+    const last = storyIndex >= storyBeats.length - 1;
+
+    if (storyBackBtn) {
+      storyBackBtn.disabled = first;
+    }
+    if (storyNextBtn) {
+      // Keep next visible but dim on last page so layout stays balanced
+      storyNextBtn.disabled = last;
+      storyNextBtn.classList.toggle("is-hidden", last);
+      const label = storyNextBtn.querySelector("span");
+      if (label) {
+        label.textContent = storyIndex === storyBeats.length - 2 ? "ending" : "next";
+      }
+    }
+    reveal.scrollTop = 0;
+  }
+
+  function startGiftStory() {
+    scratchEl.classList.add("is-kiss-claimed");
+    scratchHint.hidden = true;
+    if (revealWin) revealWin.classList.add("is-done");
+    if (giftStory) giftStory.hidden = false;
+    showStoryBeat(0);
+    playWhoosh();
+    haptic(12);
+  }
+
+  function openScratchReveal(phase) {
+    scratchPhase = phase;
+    prepareScratchUnderlay(phase);
+    lockRevealScroll();
     reveal.hidden = false;
     revealText.hidden = true;
-    scratchHint.textContent = "Scratch to reveal";
+    resetGiftStory();
+    if (kissAfter) kissAfter.hidden = true;
+    if (kissCute) kissCute.hidden = true;
+    scratchHint.hidden = false;
+    scratchHint.textContent = "Scratch me";
+    scratchHint.classList.add("is-nudge");
     scratchDone = false;
-    scratchEl.classList.remove("is-done");
+    scratchEl.hidden = false;
+    scratchEl.classList.remove("is-done", "is-kiss-claimed");
     window.addEventListener("keydown", blockEscape, true);
-    // Wait until the reveal panel has real size
     requestAnimationFrame(() => {
-      requestAnimationFrame(() => setupScratch());
+      requestAnimationFrame(() => setupScratch(phase));
     });
   }
 
-  function setupScratch() {
+  function setupScratch(phase) {
     const ctx = scratchCanvas.getContext("2d", { willReadFrequently: true });
     const dpr = window.devicePixelRatio || 1;
     const rect = scratchEl.getBoundingClientRect();
@@ -667,6 +778,7 @@
     scratchCanvas.style.width = "100%";
     scratchCanvas.style.height = "100%";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
 
     // Full gold foil cover
     const foil = ctx.createLinearGradient(0, 0, w, h);
@@ -677,26 +789,37 @@
     ctx.fillStyle = foil;
     ctx.fillRect(0, 0, w, h);
 
-    // Soft vignette so the foil feels solid edge-to-edge
     const vig = ctx.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.75);
     vig.addColorStop(0, "rgba(255,255,255,0.12)");
     vig.addColorStop(1, "rgba(42,21,32,0.18)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
 
-    // Big centered ? + MYSTERY
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "rgba(42, 21, 32, 0.55)";
-    ctx.font = `800 ${Math.floor(w * 0.42)}px Bodoni Moda, Georgia, serif`;
-    ctx.fillText("?", w / 2, h / 2 - h * 0.06);
 
-    ctx.font = `800 ${Math.max(16, Math.floor(w * 0.09))}px Outfit, sans-serif`;
-    ctx.letterSpacing = "0.18em";
-    ctx.fillText("MYSTERY", w / 2, h / 2 + h * 0.28);
+    if (phase === "kiss") {
+      ctx.font = `800 ${Math.floor(w * 0.38)}px Bodoni Moda, Georgia, serif`;
+      ctx.fillText("♥", w / 2, h / 2 - h * 0.04);
+      ctx.font = `800 ${Math.max(15, Math.floor(w * 0.085))}px Outfit, sans-serif`;
+      ctx.letterSpacing = "0.2em";
+      ctx.fillText("SCRATCH", w / 2, h / 2 + h * 0.28);
+    } else {
+      ctx.font = `800 ${Math.floor(w * 0.42)}px Bodoni Moda, Georgia, serif`;
+      ctx.fillText("?", w / 2, h / 2 - h * 0.06);
+      ctx.font = `800 ${Math.max(16, Math.floor(w * 0.09))}px Outfit, sans-serif`;
+      ctx.letterSpacing = "0.18em";
+      ctx.fillText("MYSTERY", w / 2, h / 2 + h * 0.28);
+    }
 
     let drawing = false;
     let lastScratchSound = 0;
+    let lastPt = null;
+    const brush = Math.max(22, w * 0.085);
+    // Real card: mostly cleared. Kiss card: text band readable is enough.
+    const CLEAR_RATIO_REAL = 0.8;
+    const CLEAR_RATIO_KISS_TEXT = 0.72;
 
     function pos(e) {
       const r = scratchCanvas.getBoundingClientRect();
@@ -704,12 +827,47 @@
       return { x: src.clientX - r.left, y: src.clientY - r.top };
     }
 
-    function scratchAt(x, y) {
+    function eraseStroke(from, to) {
       ctx.globalCompositeOperation = "destination-out";
-      ctx.beginPath();
-      ctx.arc(x, y, Math.max(18, w * 0.07), 0, Math.PI * 2);
-      ctx.fill();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#000";
+      ctx.fillStyle = "#000";
+      ctx.lineWidth = brush * 2;
+
+      if (!from) {
+        ctx.beginPath();
+        ctx.arc(to.x, to.y, brush, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const dist = Math.hypot(dx, dy);
+        // Fill gaps when the finger moves fast between events
+        const step = Math.max(4, brush * 0.35);
+        if (dist > step) {
+          const n = Math.ceil(dist / step);
+          for (let i = 1; i <= n; i++) {
+            const t = i / n;
+            const x = from.x + dx * t;
+            const y = from.y + dy * t;
+            ctx.beginPath();
+            ctx.arc(x, y, brush, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(from.x, from.y);
+          ctx.lineTo(to.x, to.y);
+          ctx.stroke();
+        }
+      }
       ctx.globalCompositeOperation = "source-over";
+    }
+
+    function scratchTo(p) {
+      eraseStroke(lastPt, p);
+      lastPt = p;
 
       const now = performance.now();
       if (now - lastScratchSound > 90) {
@@ -720,22 +878,58 @@
       checkCleared();
     }
 
+    function sampleClearRatio(sx, sy, sw, sh) {
+      const data = ctx.getImageData(sx, sy, sw, sh).data;
+      let clear = 0;
+      let total = 0;
+      for (let i = 3; i < data.length; i += 64) {
+        total++;
+        if (data[i] < 128) clear++;
+      }
+      return total ? clear / total : 0;
+    }
+
     function checkCleared() {
       if (scratchDone) return;
-      const sample = ctx.getImageData(0, 0, scratchCanvas.width, scratchCanvas.height).data;
-      let clear = 0;
-      // Sample every 16th pixel for speed
-      for (let i = 3; i < sample.length; i += 64) {
-        if (sample[i] < 128) clear++;
+      const cw = scratchCanvas.width;
+      const ch = scratchCanvas.height;
+
+      if (phase === "kiss") {
+        // Text sits in the middle of the card — if that band is readable, count as done
+        const tx = Math.floor(cw * 0.12);
+        const ty = Math.floor(ch * 0.28);
+        const tw = Math.floor(cw * 0.76);
+        const th = Math.floor(ch * 0.44);
+        if (sampleClearRatio(tx, ty, tw, th) >= CLEAR_RATIO_KISS_TEXT) finishScratch();
+        return;
       }
-      const total = sample.length / 64;
-      if (clear / total > 0.52) finishScratch();
+
+      if (sampleClearRatio(0, 0, cw, ch) >= CLEAR_RATIO_REAL) finishScratch();
     }
 
     function finishScratch() {
       if (scratchDone) return;
       scratchDone = true;
       scratchEl.classList.add("is-done");
+      scratchHint.classList.remove("is-nudge");
+      lastPt = null;
+      drawing = false;
+
+      if (scratchPhase === "kiss") {
+        scratchHint.textContent = "Your prize";
+        playWhoosh();
+        haptic([20, 30, 20]);
+        // Let her actually read the scratched card before swapping screens
+        window.setTimeout(() => {
+          scratchEl.classList.add("is-kiss-claimed");
+          scratchHint.hidden = true;
+          if (kissAfter) kissAfter.hidden = false;
+          showCenteredKissClaim();
+        }, 1800);
+        return;
+      }
+
+      enableRevealScroll();
       scratchHint.textContent = "You got…";
       playWinFanfare();
       burstConfetti(true);
@@ -751,17 +945,17 @@
     function startDraw(e) {
       e.preventDefault();
       drawing = true;
-      const p = pos(e);
-      scratchAt(p.x, p.y);
+      lastPt = null;
+      scratchTo(pos(e));
     }
     function moveDraw(e) {
       if (!drawing) return;
       e.preventDefault();
-      const p = pos(e);
-      scratchAt(p.x, p.y);
+      scratchTo(pos(e));
     }
     function endDraw() {
       drawing = false;
+      lastPt = null;
     }
 
     scratchCanvas.onpointerdown = startDraw;
@@ -773,6 +967,68 @@
     scratchCanvas.ontouchmove = moveDraw;
     scratchCanvas.ontouchend = endDraw;
   }
+
+  function showKissCuteThenJoke() {
+    if (kissAfter) kissAfter.hidden = true;
+    reveal.hidden = true;
+    reveal.classList.remove("is-scrollable", "is-kiss-claim");
+    document.body.classList.remove("is-locked");
+    if (kissCute) kissCute.hidden = false;
+    playWhoosh();
+    haptic(18);
+
+    window.setTimeout(() => {
+      if (kissCute) kissCute.hidden = true;
+      kissJoke.hidden = false;
+      playWhoosh();
+    }, 2200);
+  }
+
+  function startRealScratchFromJoke() {
+    kissJoke.classList.add("is-leaving");
+    playWhoosh();
+    window.setTimeout(() => {
+      kissJoke.hidden = true;
+      kissJoke.classList.remove("is-leaving");
+      openScratchReveal("real");
+    }, 850);
+  }
+
+  kissedBtn?.addEventListener("click", () => {
+    ensureAudio();
+    if (audioCtx?.state === "suspended") audioCtx.resume();
+    showKissCuteThenJoke();
+  });
+
+  kissJokeBtn?.addEventListener("click", () => {
+    ensureAudio();
+    if (audioCtx?.state === "suspended") audioCtx.resume();
+    startRealScratchFromJoke();
+  });
+
+  storyStartBtn?.addEventListener("click", () => {
+    ensureAudio();
+    if (audioCtx?.state === "suspended") audioCtx.resume();
+    startGiftStory();
+  });
+
+  storyNextBtn?.addEventListener("click", () => {
+    ensureAudio();
+    if (audioCtx?.state === "suspended") audioCtx.resume();
+    if (storyIndex >= storyBeats.length - 1) return;
+    showStoryBeat(storyIndex + 1);
+    playWhoosh();
+    haptic(8);
+  });
+
+  storyBackBtn?.addEventListener("click", () => {
+    ensureAudio();
+    if (audioCtx?.state === "suspended") audioCtx.resume();
+    if (storyIndex <= 0) return;
+    showStoryBeat(storyIndex - 1);
+    playWhoosh();
+    haptic(6);
+  });
 
   function blockEscape(e) {
     if (e.key === "Escape" || e.key === "Backspace") {
@@ -791,7 +1047,7 @@
     c.style.height = `${window.innerHeight}px`;
     cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const colors = ["#e04545", "#4f63d8", "#e8913a", "#c47a4a", "#c9a046", "#f0d78c", "#3f9e5a", "#5b7c99", "#2a9c9c", "#fff8f6"];
+    const colors = ["#e04545", "#141414", "#e8913a", "#c47a4a", "#c9a046", "#f0d78c", "#3f9e5a", "#5b7c99", "#2a9c9c", "#fff8f6"];
     const count = big ? 180 : 90;
     const pieces = Array.from({ length: count }, () => ({
       x: Math.random() * window.innerWidth,
