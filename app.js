@@ -1,17 +1,22 @@
 (() => {
   const PASSWORD = "KLHSHM";
 
-  const IMG_V = "v3"; // cache-bust when swapping photos
+  const IMG_V = "v4"; // cache-bust when swapping photos
+
+  // Images live next to index.html on GitHub (repo root), not in /assets
+  function asset(file) {
+    return new URL(`${file}?${IMG_V}`, document.baseURI).href;
+  }
 
   // Baklava sits right before Mystery for the near-miss
   const PRIZES = [
-    { label: "Nothing", color: "#e04545", text: "#ffffff", img: `assets/user-nothing.jpg?${IMG_V}` },
-    { label: "Movie", color: "#141414", text: "#ffffff", img: `assets/user-movie.jpg?${IMG_V}` },
-    { label: "Dinner out", color: "#e8913a", text: "#ffffff", img: `assets/user-dinner.jpg?${IMG_V}` },
-    { label: "Baklava", color: "#c47a4a", text: "#ffffff", img: `assets/user-baklava.jpg?${IMG_V}` },
+    { label: "Nothing", color: "#e04545", text: "#ffffff", img: asset("user-nothing.jpg") },
+    { label: "Movie", color: "#141414", text: "#ffffff", img: asset("user-movie.jpg") },
+    { label: "Dinner out", color: "#e8913a", text: "#ffffff", img: asset("user-dinner.jpg") },
+    { label: "Baklava", color: "#c47a4a", text: "#ffffff", img: asset("user-baklava.jpg") },
     { label: "Mystery", color: "#c9a046", text: "#2a1520", win: true },
-    { label: "Ski goggles", color: "#5b7c99", text: "#ffffff", img: `assets/user-goggles.jpg?${IMG_V}` },
-    { label: "Lakeside bakery", color: "#2a9c9c", text: "#ffffff", img: `assets/user-lakeside.jpg?${IMG_V}` },
+    { label: "Ski goggles", color: "#5b7c99", text: "#ffffff", img: asset("user-goggles.jpg") },
+    { label: "Lakeside bakery", color: "#2a9c9c", text: "#ffffff", img: asset("user-lakeside.jpg") },
   ];
 
   const LOOPS = 28;
@@ -411,7 +416,7 @@
         } else {
           card.innerHTML = `
             <div class="reel__photo">
-              <img src="${prize.img}" alt="${prize.label}" draggable="false" loading="eager" />
+              <img src="${prize.img}" alt="${prize.label}" draggable="false" loading="eager" onerror="this.style.opacity='0.25';this.alt='missing: ${prize.label}'" />
             </div>
             <span class="reel__card-label">${prize.label}</span>
           `;
